@@ -1,6 +1,6 @@
 # Testing & Validation Logic
 
-This document details the data-validation approach behind Eidolum's Seven Pillars ruleset (see main [README](../README.md)), written from a QA/test-design perspective: precise acceptance criteria, deterministic pass/fail checks, and edge-case handling for a dataset with no manual moderation fallback.
+This document details the data-validation approach behind Eidolum's Seven Pillars ruleset (see main [README](../README.md)), written from a test-design perspective: precise acceptance criteria, deterministic pass/fail checks, and edge-case handling for a dataset with no manual moderation fallback.
 
 ## Validation Pipeline Overview
 
