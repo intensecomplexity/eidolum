@@ -1,15 +1,13 @@
 """Regression test for Ship #13B Bug 15.
 
 The homepage "Biggest Calls" widget used to reshuffle rows between
-page loads — the SQL ``ORDER BY ABS(p.actual_return) DESC`` had no
-tie-breaker, so two predictions with identical magnitudes could swap
-positions (and the LIMIT 5 could swap which row was excluded). This
-test pins the SQL so the ordering clause always contains:
+page loads because its ORDER BY had no tie-breaker. The query now ranks
+by the true return recomputed from price_bars, so this test pins:
 
-    ORDER BY ABS(p.actual_return) DESC, p.id ASC
+    ORDER BY true_return DESC, id ASC
 
-Also asserts the upper cap was removed so we reflect the uncapped
-return in the widget ordering.
+Also asserts the old +200% upper cap is gone; only the 5%..2000%
+corruption backstop remains.
 """
 import os
 import sys
@@ -34,20 +32,19 @@ class TestBiggestCallsDeterministicSort(unittest.TestCase):
         self.bc_block = after.split(next_marker, 1)[0]
 
     def test_order_by_has_deterministic_tiebreaker(self):
-        # Must order primarily by magnitude, then deterministically by id.
-        self.assertIn("ORDER BY ABS(p.actual_return) DESC", self.bc_block)
+        # Must order primarily by true return, then deterministically by id.
         self.assertRegex(
             self.bc_block,
-            r"ORDER BY ABS\(p\.actual_return\) DESC,\s*p\.id ASC",
-            "biggest_calls ORDER BY missing p.id ASC tiebreaker",
+            r"ORDER BY true_return DESC,\s*id ASC",
+            "biggest_calls ORDER BY missing id ASC tiebreaker",
         )
 
     def test_upper_cap_removed(self):
         # The old query had `ABS(p.actual_return) BETWEEN 5 AND 200`
         # which artificially capped how big a "Biggest Call" could be.
-        # Option B removes the upper bound — only a floor remains.
+        # Now only a floor and a 2000% corruption backstop remain.
         self.assertNotIn("BETWEEN 5 AND 200", self.bc_block)
-        self.assertIn("ABS(p.actual_return) >= 5", self.bc_block)
+        self.assertIn("true_return >= 5 AND true_return <= 2000", self.bc_block)
 
 
 class TestPythonSortStability(unittest.TestCase):

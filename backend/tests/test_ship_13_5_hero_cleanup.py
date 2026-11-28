@@ -144,23 +144,12 @@ class DashboardWiringTests(unittest.TestCase):
     def setUp(self):
         self.src = _read_frontend("pages/Dashboard.jsx")
 
-    def test_receipts_header_flag_gated(self):
-        # With the flag on, the block renders <SectionHeader>Receipts</>
-        # with the exact subtitle; with the flag off it falls back to
-        # the Biggest Calls label (also via SectionHeader for the
-        # unconditional gold rule upgrade).
+    def test_receipts_section_removed(self):
+        # The RECEIPTS / Biggest Calls block was removed from the
+        # homepage in 244df14 ("ui(home): remove RECEIPTS section").
+        # Guard against it coming back unintentionally.
+        self.assertNotIn("Receipts", self.src)
         self.assertIn("import SectionHeader", self.src)
-        self.assertIn("Receipts", self.src)
-        self.assertIn("Biggest Calls", self.src)
-        self.assertIn(
-            "Recently graded — locked when made, settled by reality.",
-            self.src,
-        )
-        # The Receipts header is only rendered when heroEnabled is true.
-        self.assertRegex(
-            self.src,
-            r"heroEnabled\s*\?\s*\(\s*\n\s*<SectionHeader subtitle=[^>]*>\s*\n\s*Receipts",
-        )
 
     def test_first_call_cta_gated_on_scored_count_zero(self):
         # `showFirstCallCta = heroEnabled && isFirstCall`, where
@@ -187,15 +176,6 @@ class DashboardWiringTests(unittest.TestCase):
             msg="personal stats card must be hidden when the first-call CTA is showing",
         )
 
-    def test_receipts_block_has_mt0_when_flag_on(self):
-        # Step 9 — reduce the receipt section's top margin to 0 when
-        # the hero is rendered above, so the hero's pb handles spacing
-        # without a visible blank zone.
-        self.assertRegex(
-            self.src,
-            r"heroEnabled\s*\?\s*'mt-0 mb-6'",
-        )
-
 
 class PredictionBadgeGlowTests(unittest.TestCase):
     def setUp(self):
@@ -214,12 +194,12 @@ class FooterTypographyTests(unittest.TestCase):
 
     def test_manifesto_uses_headline_serif_italic_gold(self):
         self.assertIn("Truth is the only currency.", self.src)
-        # Must be the Instrument Serif `headline-serif` class, italic,
-        # text-base (=16px), and text-accent (gold). And must NOT be
-        # the old `italic text-sm text-accent` Sora combo.
+        # Must be the Instrument Serif `headline-serif` class, italic and
+        # text-accent (gold). The size moved from text-base to text-sm when
+        # the footer columns were rebalanced (4b11bd7).
         self.assertRegex(
             self.src,
-            r'className="headline-serif italic text-base text-accent"',
+            r'className="headline-serif italic text-sm text-accent[^"]*"',
         )
 
 
@@ -238,10 +218,10 @@ class TnumUtilityTests(unittest.TestCase):
         src = _read_frontend("pages/Leaderboard.jsx")
         # The accuracy-rate span in the main table picks up tnum.
         self.assertIn("font-mono tnum font-medium", src)
-        # At least four numeric spans must carry tnum — accuracy,
-        # metric, sector call, pair call.
+        # At least five numeric spans must carry tnum (the count after the
+        # May 2026 leaderboard simplification).
         count = src.count("tnum")
-        self.assertGreaterEqual(count, 8, f"expected >=8 tnum sites, got {count}")
+        self.assertGreaterEqual(count, 5, f"expected >=5 tnum sites, got {count}")
 
     def test_hero_stat_tiles_have_tnum(self):
         src = _read_frontend("components/home/HeroBand.jsx")
