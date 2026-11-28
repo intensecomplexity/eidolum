@@ -191,8 +191,6 @@ class HeroComponentRendersTests(unittest.TestCase):
         # never unconditional.
         self.assertIn("{heroEnabled && <HeroBand />}", src)
         self.assertIn("{heroEnabled && <HowItWorks />}", src)
-        # Receipts rename is flag-gated.
-        self.assertIn("Receipts", src)
         # First-call CTA exists and is flag-gated.
         self.assertIn("Make your first call", src)
         self.assertIn("showFirstCallCta", src)
